@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Crash Report Categoriser</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --surface-2: #0b1220;
+            --border: #334155;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+            --green: #22c55e;
+            --yellow: #eab308;
+            --magenta: #e879f9;
+            --red: #f87171;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.45;
+        }
+
+        header {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 24px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.25rem;
+            letter-spacing: 0.2px;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+
+        input[type="file"] {
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 6px 10px;
+            color: var(--text);
+            font-size: 0.85rem;
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            border-radius: 6px;
+            padding: 8px 14px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: opacity 0.15s;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #0f172a;
+        }
+
+        .btn-danger {
+            background: #dc2626;
+            color: #fff;
+        }
+
+        .btn-secondary {
+            background: #334155;
+            color: var(--text);
+        }
+
+        main {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px 24px 60px;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 14px 16px;
+        }
+
+        .card-label {
+            font-size: 0.75rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .card-value {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-top: 4px;
+        }
+
+        .batches-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 16px;
+            align-items: center;
+        }
+
+        .batch-pill {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 4px 12px;
+            font-size: 0.8rem;
+            color: var(--muted);
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            background: var(--surface);
+            color: var(--muted);
+            border: 1px solid var(--border);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.82rem;
+        }
+
+        .tab.active {
+            background: var(--accent);
+            color: #0f172a;
+            border-color: var(--accent);
+        }
+
+        .search-input {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 7px 12px;
+            color: var(--text);
+            min-width: 260px;
+            font-size: 0.85rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+            font-size: 0.86rem;
+        }
+
+        th,
+        td {
+            text-align: left;
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: top;
+        }
+
+        th {
+            background: #172033;
+            color: var(--muted);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        tbody tr {
+            cursor: pointer;
+        }
+
+        tbody tr:hover {
+            background: #263449;
+        }
+
+        .num {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .badge-new {
+            background: rgba(56, 189, 248, 0.18);
+            color: var(--accent);
+        }
+
+        .badge-ongoing {
+            background: rgba(234, 179, 8, 0.18);
+            color: var(--yellow);
+        }
+
+        .badge-back {
+            background: rgba(232, 121, 249, 0.18);
+            color: var(--magenta);
+        }
+
+        .badge-quiet {
+            background: rgba(148, 163, 184, 0.15);
+            color: var(--muted);
+        }
+
+        .mono {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+
+        .title-cell {
+            max-width: 440px;
+            word-break: break-word;
+        }
+
+        .sub {
+            color: var(--muted);
+            font-size: 0.76rem;
+            margin-top: 2px;
+        }
+
+        .toast {
+            margin-bottom: 14px;
+            padding: 10px 14px;
+            border-radius: 6px;
+            background: rgba(34, 197, 94, 0.14);
+            border: 1px solid rgba(34, 197, 94, 0.4);
+            font-size: 0.88rem;
+            display: none;
+        }
+
+        /* Detail Modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.72);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 50;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            width: 100%;
+            max-width: 1050px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 20px 24px;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .modal-header h2 {
+            margin: 0;
+            font-size: 1.1rem;
+            word-break: break-word;
+        }
+
+        pre {
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 12px;
+            overflow-x: auto;
+            font-size: 0.78rem;
+            line-height: 1.4;
+            color: #e2e8f0;
+            margin: 8px 0 16px;
+        }
+
+        .meta-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .meta-box {
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 10px 12px;
+        }
+
+        details summary {
+            cursor: pointer;
+            color: var(--accent);
+            font-size: 0.8rem;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 48px 20px;
+            color: var(--muted);
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>Crash Report Categoriser</h1>
+        <div class="controls">
+            <input type="file" id="fileInput" accept=".txt,.log" />
+            <button class="btn-primary" id="uploadBtn" onclick="uploadFile()">Ingest Weekly File</button>
+            <button class="btn-danger" id="resetBtn" onclick="resetState()">Reset All State</button>
+        </div>
+    </header>
+
+    <main>
+        <div id="toast" class="toast"></div>
+
+        <section class="summary-grid" id="summaryGrid">
+            <div class="card">
+                <div class="card-label">Latest File</div>
+                <div class="card-value" id="sumFile">—</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Added (Latest File)</div>
+                <div class="card-value" style="color:var(--green)" id="sumAdded">0</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Duplicates (Latest)</div>
+                <div class="card-value" style="color:var(--yellow)" id="sumDup">0</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Invalid (Latest)</div>
+                <div class="card-value" style="color:var(--red)" id="sumInv">0</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Total Tracked Issues</div>
+                <div class="card-value" id="sumIssues">0</div>
+            </div>
+        </section>
+
+        <div class="batches-bar" id="batchesBar"></div>
+
+        <div class="toolbar">
+            <div class="tabs" id="statusTabs">
+                <button class="tab active" data-status="">All</button>
+                <button class="tab" data-status="new">new</button>
+                <button class="tab" data-status="ongoing">ongoing</button>
+                <button class="tab" data-status="back">back</button>
+                <button class="tab" data-status="quiet">quiet</button>
+            </div>
+            <input type="text" class="search-input" id="searchInput"
+                placeholder="Filter by Issue ID, title, or release..." oninput="renderTable()" />
+        </div>
+
+        <div id="tableWrap"></div>
+    </main>
+
+    <div class="modal-backdrop" id="modalBackdrop" onclick="if (event.target === this) closeModal()">
+        <div class="modal">
+            <div class="modal-header">
+                <div>
+                    <span id="modalBadge" class="badge"></span>
+                    <span id="modalId" class="mono" style="margin-left:8px;font-weight:700;"></span>
+                    <h2 id="modalTitle" style="margin-top:6px;"></h2>
+                </div>
+                <button class="btn-secondary" onclick="closeModal()">Close</button>
+            </div>
+            <div class="meta-grid" id="modalMeta"></div>
+            <div style="font-weight:600;font-size:0.88rem;">Example Stack Trace</div>
+            <pre id="modalTrace" class="mono"></pre>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <div style="font-weight:600;font-size:0.88rem;" id="modalReportsHeading">Associated Reports</div>
+                <button class="btn-secondary" id="loadAllReportsBtn" onclick="loadAllReports()">Load All
+                    Reports</button>
+            </div>
+            <div id="modalReportsWrap"></div>
+        </div>
+    </div>
+
+    <script>
+        let allIssues = [];
+        let currentStatusFilter = "";
+        let activeIssueId = null;
+
+        function escapeHtml(str) {
+            return String(str ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById("toast");
+            el.textContent = msg;
+            el.style.display = "block";
+        }
+
+        document.querySelectorAll("#statusTabs .tab").forEach(btn => {
+            btn.addEventListener("click", () => {
+                document.querySelectorAll("#statusTabs .tab").forEach(b => b.classList.remove("active"));
+                btn.classList.add("active");
+                currentStatusFilter = btn.dataset.status;
+                renderTable();
+            });
+        });
+
+        async function loadDashboard() {
+            const res = await fetch("/api/issues");
+            const data = await res.json();
+            allIssues = data.issues || [];
+            const latest = data.latest_batch;
+
+            document.getElementById("sumFile").textContent = latest ? `#${latest.batch_id} ${latest.filename}` : "—";
+            document.getElementById("sumAdded").textContent = latest ? latest.added_count.toLocaleString() : "0";
+            document.getElementById("sumDup").textContent = latest ? latest.duplicate_count.toLocaleString() : "0";
+            document.getElementById("sumInv").textContent = latest ? latest.invalid_count.toLocaleString() : "0";
+            document.getElementById("sumIssues").textContent = allIssues.length.toLocaleString();
+
+            const bar = document.getElementById("batchesBar");
+            if (data.batches && data.batches.length) {
+                bar.innerHTML = `<span style="font-size:0.8rem;color:var(--muted);">Processed files:</span>` +
+                    data.batches.map(b =>
+                        `<span class="batch-pill">#${b.batch_id} <b>${escapeHtml(b.filename)}</b> (+${b.added_count} / ${b.duplicate_count} dup / ${b.invalid_count} inv)</span>`
+                    ).join("");
+            } else {
+                bar.innerHTML = "";
+            }
+            renderTable();
+        }
+
+        function renderTable() {
+            const q = document.getElementById("searchInput").value.trim().toLowerCase();
+            const filtered = allIssues.filter(iss => {
+                if (currentStatusFilter && iss.status !== currentStatusFilter) return false;
+                if (!q) return true;
+                return (
+                    iss.issue_id.toLowerCase().includes(q) ||
+                    iss.title.toLowerCase().includes(q) ||
+                    iss.releases.join(" ").toLowerCase().includes(q)
+                );
+            });
+
+            const wrap = document.getElementById("tableWrap");
+            if (!filtered.length) {
+                wrap.innerHTML = `<div class="card empty">${allIssues.length ? "No issues match the current filter." : "No crash reports ingested yet. Select a weekly report file above and click Ingest Weekly File."}</div>`;
+                return;
+            }
+
+            const rows = filtered.map((iss, idx) => `
+        <tr onclick="openIssue('${escapeHtml(iss.issue_id)}')">
+          <td class="num" style="color:var(--muted)">${idx + 1}</td>
+          <td class="mono" style="font-weight:700;white-space:nowrap;">${escapeHtml(iss.issue_id)}</td>
+          <td><span class="badge badge-${escapeHtml(iss.status)}">${escapeHtml(iss.status)}</span></td>
+          <td class="num">${iss.importance_score.toFixed(1)}</td>
+          <td class="num"><b>${iss.current_week_users.toLocaleString()}</b><div class="sub">${iss.current_week_reports.toLocaleString()} rep</div></td>
+          <td class="num">${iss.total_users.toLocaleString()}<div class="sub">${iss.total_reports.toLocaleString()} rep</div></td>
+          <td class="num">${Math.round(iss.crashed_ratio * 100)}%</td>
+          <td class="mono" style="font-size:0.78rem;">${escapeHtml(iss.releases.join(", "))}</td>
+          <td class="title-cell">
+            <div>${escapeHtml(iss.title)}</div>
+            <div class="sub mono">${escapeHtml(iss.first_seen)} &rarr; ${escapeHtml(iss.last_seen)}</div>
+          </td>
+        </tr>
+      `).join("");
+
+            wrap.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th class="num">#</th>
+              <th>Issue ID</th>
+              <th>Status</th>
+              <th class="num">Score</th>
+              <th class="num">Latest Wk Users</th>
+              <th class="num">Cumulative Users</th>
+              <th class="num">Fatal</th>
+              <th>Releases</th>
+              <th>Title &amp; Time Range</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+        }
+
+        async function uploadFile() {
+            const input = document.getElementById("fileInput");
+            if (!input.files.length) {
+                alert("Please choose a weekly report .txt file first.");
+                return;
+            }
+            const btn = document.getElementById("uploadBtn");
+            btn.disabled = true;
+            btn.textContent = "Ingesting...";
+            try {
+                const fd = new FormData();
+                fd.append("file", input.files[0]);
+                const res = await fetch("/api/ingest", { method: "POST", body: fd });
+                if (!res.ok) throw new Error(await res.text());
+                const data = await res.json();
+                const b = data.batch;
+                showToast(`Processed Batch #${b.batch_id} (${b.filename}): ${b.added_count} added, ${b.duplicate_count} duplicates, ${b.invalid_count} invalid.`);
+                input.value = "";
+                await loadDashboard();
+            } catch (err) {
+                alert("Ingestion failed: " + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Ingest Weekly File";
+            }
+        }
+
+        async function resetState() {
+            if (!confirm("Reset all processed files, issues, and reports?")) return;
+            await fetch("/api/reset", { method: "POST" });
+            showToast("All state cleared. Ready to process files from scratch.");
+            await loadDashboard();
+        }
+
+        async function openIssue(issueId, allReports = false) {
+            activeIssueId = issueId;
+            const url = allReports
+                ? `/api/issues/${encodeURIComponent(issueId)}?all_reports=true`
+                : `/api/issues/${encodeURIComponent(issueId)}?limit=100`;
+            const res = await fetch(url);
+            if (!res.ok) return;
+            const data = await res.json();
+            const iss = data.issue;
+
+            const badge = document.getElementById("modalBadge");
+            badge.className = `badge badge-${iss.status}`;
+            badge.textContent = iss.status;
+            document.getElementById("modalId").textContent = iss.issue_id;
+            document.getElementById("modalTitle").textContent = iss.title;
+            document.getElementById("modalTrace").textContent = iss.example_stack_trace;
+
+            document.getElementById("modalMeta").innerHTML = `
+        <div class="meta-box"><div class="card-label">Importance Score</div><div style="font-weight:700;margin-top:4px;">${iss.importance_score.toFixed(2)}</div></div>
+        <div class="meta-box"><div class="card-label">Cumulative Reports / Users</div><div style="font-weight:700;margin-top:4px;">${iss.total_reports.toLocaleString()} reports / ${iss.total_users.toLocaleString()} users</div></div>
+        <div class="meta-box"><div class="card-label">Latest File</div><div style="font-weight:700;margin-top:4px;">${iss.current_week_reports.toLocaleString()} reports / ${iss.current_week_users.toLocaleString()} users</div></div>
+        <div class="meta-box"><div class="card-label">First / Last Seen</div><div class="mono" style="font-size:0.78rem;margin-top:4px;">${escapeHtml(iss.first_seen)}<br/>${escapeHtml(iss.last_seen)}</div></div>
+        <div class="meta-box"><div class="card-label">Affected Releases</div><div class="mono" style="font-size:0.82rem;margin-top:4px;">${escapeHtml(iss.releases.join(", "))}</div></div>
+        <div class="meta-box"><div class="card-label">Learned Aliases</div><div style="font-size:0.82rem;margin-top:4px;">${data.aliases.length} fingerprint(s)</div></div>
+      `;
+
+            document.getElementById("modalReportsHeading").textContent =
+                `Associated Reports (showing ${data.returned_reports.toLocaleString()} of ${iss.total_reports.toLocaleString()})`;
+            const loadAllBtn = document.getElementById("loadAllReportsBtn");
+            loadAllBtn.style.display = data.returned_reports < iss.total_reports ? "inline-block" : "none";
+
+            const repRows = data.reports.map(r => `
+        <tr>
+          <td class="mono">${escapeHtml(r.report_id)}</td>
+          <td>#${r.batch_id}</td>
+          <td class="mono" style="font-size:0.78rem;">${escapeHtml(r.timestamp)}</td>
+          <td class="mono">${escapeHtml(r.release)}</td>
+          <td class="mono">${escapeHtml(r.user_id || "—")}</td>
+          <td>${escapeHtml(r.device)}</td>
+          <td>${r.crashed ? "yes" : "no"}</td>
+          <td><details><summary>Trace</summary><pre class="mono">${escapeHtml(r.raw_stack_trace)}</pre></details></td>
+        </tr>
+      `).join("");
+
+            document.getElementById("modalReportsWrap").innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Report ID</th><th>Batch</th><th>Timestamp</th><th>Release</th>
+              <th>User</th><th>Device</th><th>Crashed</th><th>Stack Trace</th>
+            </tr>
+          </thead>
+          <tbody>${repRows}</tbody>
+        </table>
+      `;
+
+            document.getElementById("modalBackdrop").classList.add("open");
+        }
+
+        async function loadAllReports() {
+            if (!activeIssueId) return;
+            const btn = document.getElementById("loadAllReportsBtn");
+            btn.disabled = true;
+            btn.textContent = "Loading all...";
+            try {
+                await openIssue(activeIssueId, true);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Load All Reports";
+            }
+        }
+
+        function closeModal() {
+            document.getElementById("modalBackdrop").classList.remove("open");
+        }
+
+        loadDashboard();
+    </script>
+</body>
+
+</html>

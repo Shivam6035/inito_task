@@ -1,1 +1,15 @@
-activate env  : - .\.venv\Scripts\Activate.ps1
+activate env  : -    .\.venv\Scripts\Activate.ps1
+re sync env :-       uv sync --extra dev
+to run benchmark : - uv run python scripts/run_benchmark.py
+
+# CLI workflow
+
+uv run crash-categoriser reset
+uv run crash-categoriser ingest crash-report-categoriser/data/reports-week1.txt --top 10
+uv run crash-categoriser ingest crash-report-categoriser/data/reports-week2.txt --top 10
+uv run crash-categoriser ingest crash-report-categoriser/data/reports-week3.txt --top 10
+uv run crash-categoriser ingest crash-report-categoriser/data/reports-week4.txt --top 10
+uv run crash-categoriser show ISS-0005 --reports-limit 10
+uv run crash-categoriser batches
+
+full test :-  uv run pytest -v
