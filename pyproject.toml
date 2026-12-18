@@ -1,0 +1,57 @@
+[project]
+name = "inito-task"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Shivam6035", email = "shivamzack6035@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = []
+
+[project.scripts]
+inito-task = "inito_task:main"
+
+[build-system]
+requires = ["uv_build>=0.13.15,<0.14.0"]
+build-backend = "uv_build"
+
+
+
+
+
+
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "inito-task"
+version = "1.0.0"
+description = "Crash Report Categoriser: online grouping, lifecycle tracking, and prioritisation backed by SQLite."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0,<1.0.0",
+    "uvicorn[standard]>=0.30.0,<1.0.0",
+    "python-multipart>=0.0.9,<1.0.0",
+    "typer>=0.12.0,<1.0.0",
+    "rich>=13.7.0,<15.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0,<10.0.0",
+    "httpx>=0.27.0,<1.0.0",
+]
+
+[project.scripts]
+crash-categoriser = "inito_task.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/inito_task"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

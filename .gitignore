@@ -6,6 +6,22 @@ __pycache__/
 # C extensions
 *.so
 
+
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+dist/
+build/
+*.egg-info/
+.DS_Store
+
+
 # Distribution / packaging
 .Python
 build/
