@@ -12,4 +12,11 @@ uv run crash-categoriser ingest crash-report-categoriser/data/reports-week4.txt 
 uv run crash-categoriser show ISS-0005 --reports-limit 10
 uv run crash-categoriser batches
 
+
+run in web 
+uv run crash-categoriser reset
+uv run crash-categoriser serve --port 8000
+
+
+
 full test :-  uv run pytest -v
